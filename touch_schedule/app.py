@@ -84,6 +84,10 @@ def schedule():
         "group_count": get_setting("group_count", 4),
         "show_teachers": get_setting("show_teachers", False)}})
 
+@app.get("/teachers")
+def teachers():
+    return render_template("teachers.html")
+
 @app.get("/admin")
 def admin():
     return render_template("admin.html", authorized=authorized(), configured=bool(PASSWORD))
