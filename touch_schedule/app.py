@@ -4,6 +4,11 @@ import os
 import secrets
 import sqlite3
 import sys
+import shutil
+import subprocess
+import threading
+import time
+import urllib.request
 from datetime import date
 from pathlib import Path
 from flask import Flask, jsonify, render_template, request, redirect, session, url_for
@@ -146,6 +151,41 @@ def settings():
 def health():
     return jsonify(ok=True)
 
+def open_kiosk_when_ready(url):
+    for _ in range(60):
+        try:
+            with urllib.request.urlopen(url + "health", timeout=2) as response:
+                if response.status == 200:
+                    break
+        except Exception:
+            time.sleep(1)
+    else:
+        print("[Touch Schedule] Сервер не ответил, браузер не запущен.")
+        return
+
+    candidates = [
+        shutil.which("msedge"),
+        os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "Microsoft", "Edge", "Application", "msedge.exe"),
+        os.path.join(os.environ.get("PROGRAMFILES", ""), "Microsoft", "Edge", "Application", "msedge.exe"),
+        shutil.which("chrome"),
+        os.path.join(os.environ.get("PROGRAMFILES", ""), "Google", "Chrome", "Application", "chrome.exe"),
+        os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "Google", "Chrome", "Application", "chrome.exe"),
+    ]
+    browser = next((p for p in candidates if p and os.path.isfile(p)), None)
+    if browser:
+        args = [browser, "--kiosk", url, "--no-first-run"]
+        if "msedge" in os.path.basename(browser).lower():
+            args.insert(2, "--edge-kiosk-type=fullscreen")
+        subprocess.Popen(args, close_fds=True)
+    else:
+        import webbrowser
+        webbrowser.open(url)
+
+
 if __name__ == "__main__":
-    app.run(host=os.environ.get("TOUCH_SCHEDULE_HOST", "0.0.0.0"),
-            port=int(os.environ.get("TOUCH_SCHEDULE_PORT", "5055")), debug=False)
+    host = os.environ.get("TOUCH_SCHEDULE_HOST", "0.0.0.0")
+    port = int(os.environ.get("TOUCH_SCHEDULE_PORT", "5055"))
+    url = "http://127.0.0.1:" + str(port) + "/"
+    if FROZEN:
+        threading.Thread(target=open_kiosk_when_ready, args=(url,), daemon=True).start()
+    app.run(host=host, port=port, debug=False, use_reloader=False)
