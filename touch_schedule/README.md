@@ -25,7 +25,7 @@
 
 ## Сборка EXE
 
-`build_exe.bat` создаёт `dist/TouchSchedule.exe`. Файл `admin_password.txt` должен лежать рядом с EXE. При первом запуске EXE создаст его автоматически. Данные сохраняются в `touch_schedule_data` рядом с EXE.
+`build_exe.bat` создаёт `dist/TouchSchedule.exe`. После запуска EXE самостоятельно поднимает веб-сервер, дожидается его готовности и открывает Microsoft Edge или Google Chrome в полноэкранном kiosk-режиме. Браузер должен быть установлен на компьютере. Файл `admin_password.txt` автоматически создаётся рядом с EXE при первом запуске; данные сохраняются в `touch_schedule_data` рядом с EXE. Для автоматического старта EXE при входе в Windows запустите `install_startup.bat` после сборки — он выберет `dist/TouchSchedule.exe`, если файл существует.
 
 ## Примечания к импорту
 
